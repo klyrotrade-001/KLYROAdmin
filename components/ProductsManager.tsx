@@ -7,7 +7,7 @@ import {
   Plus, Trash2, X, Upload, AlertTriangle,
 } from 'lucide-react';
 import { Product } from '@/src/types';
-import { BACKEND_URL, fileToBase64 } from '@/src/lib/api';
+import { BACKEND_URL, fileToBase64, safeFetch } from '@/src/lib/api';
 
 const EMPTY_FORM = {
   name: '',
@@ -41,21 +41,17 @@ export default function ProductsManager({
 
   // Fetch categories from backend
   useEffect(() => {
-    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://klyroback.onrender.com';
-    fetch(`${BACKEND_URL}/api/categories`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.success && d.categories?.length) {
-          setCategories(d.categories);
-          // Set form default to first loaded category
+    safeFetch(`${BACKEND_URL}/api/categories`)
+      .then(({ ok, data }) => {
+        if (ok && data?.success && data.categories?.length) {
+          setCategories(data.categories);
           setForm((f) => ({
             ...f,
-            category: d.categories[0].name,
-            categorySlug: d.categories[0].slug,
+            category: data.categories[0].name,
+            categorySlug: data.categories[0].slug,
           }));
         }
-      })
-      .catch(() => {/* backend offline */});
+      });
   }, []);
 
   const updateList = (next: Product[]) => {
@@ -80,21 +76,15 @@ export default function ProductsManager({
   const toggleStock = async (id: string) => {
     const product = productList.find((p) => p.id === id);
     if (!product) return;
-    try {
-      const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://klyroback.onrender.com';
-      const res = await fetch(`${BACKEND_URL}/api/products/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ inStock: !product.inStock }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        updateList(productList.map((p) => (p.id === id ? { ...p, inStock: !p.inStock } : p)));
-      } else {
-        alert(data.error || 'Failed to update stock.');
-      }
-    } catch {
-      alert('Network error. Is the backend running?');
+    const { ok, data } = await safeFetch(`${BACKEND_URL}/api/products/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inStock: !product.inStock }),
+    });
+    if (ok && data?.success) {
+      updateList(productList.map((p) => (p.id === id ? { ...p, inStock: !p.inStock } : p)));
+    } else {
+      alert(data?.error || 'Failed to update stock. Is the backend running?');
     }
   };
 
@@ -141,7 +131,7 @@ export default function ProductsManager({
       // Convert image to Base64 and save directly to MongoDB
       const base64Image = await fileToBase64(form.imageFile);
 
-      const res = await fetch(`${BACKEND_URL}/api/products`, {
+      const { ok, data } = await safeFetch(`${BACKEND_URL}/api/products`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -161,8 +151,7 @@ export default function ProductsManager({
           features: [],
         }),
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      if (ok && data?.success) {
         updateList([data.product, ...productList]);
         setForm({
           ...EMPTY_FORM,
@@ -171,7 +160,7 @@ export default function ProductsManager({
         });
         setShowAddModal(false);
       } else {
-        setFormError(data.error || 'Failed to add product.');
+        setFormError(data?.error || 'Failed to add product. Is the backend running?');
       }
     } catch (err) {
       console.error('Add product error:', err);
@@ -186,17 +175,13 @@ export default function ProductsManager({
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://klyroback.onrender.com';
-      const res = await fetch(`${BACKEND_URL}/api/products/${deleteTarget.id}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const { ok, status, data } = await safeFetch(`${BACKEND_URL}/api/products/${deleteTarget.id}`, { method: 'DELETE' });
+      if (ok && data?.success) {
         updateList(productList.filter((p) => p.id !== deleteTarget.id));
         setDeleteTarget(null);
       } else {
-        alert(`Delete failed (${res.status}): ${data.error || 'Unknown error'}`);
+        alert(`Delete failed (${status || 'network'}): ${data?.error || 'Unknown error'}`);
       }
-    } catch (err: any) {
-      alert(`Network error: ${err.message}`);
     } finally {
       setDeleting(false);
     }

@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
 import { X, MessageCircle, Clock } from 'lucide-react';
 import { Order, OrderStatus } from '@/src/lib/db';
+import ProductImage from '@/components/ProductImage';
 
 interface ModalProps {
   order: Order | null;
@@ -147,7 +147,7 @@ export default function OrderDetailModal({ order, onClose, onStatusUpdate, onDel
               {order.items.map((item, idx) => (
                 <div key={idx} className="flex items-center gap-3.5 py-2.5">
                   <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#E8ECE6] bg-[#F7F8F6]">
-                    <Image src={item.image} alt={item.name} fill className="object-cover" />
+                    <ProductImage src={item.image} alt={item.name} fill className="object-cover" />
                   </div>
                   <div className="flex-1">
                     <h5 className="text-xs font-bold text-[#151515]">{item.name}</h5>

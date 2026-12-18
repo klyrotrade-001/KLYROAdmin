@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const BACKEND = (process.env.NEXT_PUBLIC_API_URL || 'https://klyroback.onrender.com').replace(/\/+$/, '');
+const BACKEND = (
+  process.env.NEXT_PUBLIC_BACKEND_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  'https://klyroback.onrender.com'
+).replace(/\/+$/, '');
 
 // Render free tier cold start can take 20-30s — use AbortController with 35s timeout
 async function backendFetch(url: string, options: RequestInit = {}) {

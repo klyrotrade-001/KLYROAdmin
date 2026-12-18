@@ -61,8 +61,8 @@ function ChangePasswordSection() {
 
     setSaving(true);
     try {
-      const username = localStorage.getItem('adminUser') || 'admin';
-      const res = await fetch(`${BACKEND_URL}/api/auth/change-password`, {
+      const username = (localStorage.getItem('adminUser') || 'admin').trim();
+      const res = await fetch('/api/auth/change-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, currentPassword, newPassword }),
@@ -102,12 +102,15 @@ function ChangePasswordSection() {
       <form onSubmit={handleSubmit} className="space-y-4 max-w-sm">
         {/* Current Password */}
         <div>
-          <label className="block text-xs font-bold text-[#151515] mb-1.5 uppercase tracking-wider">
+          <label htmlFor="current-password" className="block text-xs font-bold text-[#151515] mb-1.5 uppercase tracking-wider">
             Current Password
           </label>
           <div className="relative">
             <input
+              id="current-password"
+              name="current-password"
               type={showCurrent ? 'text' : 'password'}
+              autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Enter current password"
@@ -115,6 +118,7 @@ function ChangePasswordSection() {
               className="w-full rounded-xl border border-[#E8ECE6] bg-[#F7F8F6] px-4 py-2.5 pr-10 text-sm text-[#151515] placeholder-[#AAAAAA] focus:border-[#005E23] focus:bg-white focus:outline-none"
             />
             <button type="button" onClick={() => setShowCurrent(!showCurrent)}
+              aria-label={showCurrent ? 'Hide current password' : 'Show current password'}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[#AAAAAA] hover:text-[#555555]">
               {showCurrent ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
@@ -123,12 +127,15 @@ function ChangePasswordSection() {
 
         {/* New Password */}
         <div>
-          <label className="block text-xs font-bold text-[#151515] mb-1.5 uppercase tracking-wider">
+          <label htmlFor="new-password" className="block text-xs font-bold text-[#151515] mb-1.5 uppercase tracking-wider">
             New Password
           </label>
           <div className="relative">
             <input
+              id="new-password"
+              name="new-password"
               type={showNew ? 'text' : 'password'}
+              autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Min. 6 characters"
@@ -136,6 +143,7 @@ function ChangePasswordSection() {
               className="w-full rounded-xl border border-[#E8ECE6] bg-[#F7F8F6] px-4 py-2.5 pr-10 text-sm text-[#151515] placeholder-[#AAAAAA] focus:border-[#005E23] focus:bg-white focus:outline-none"
             />
             <button type="button" onClick={() => setShowNew(!showNew)}
+              aria-label={showNew ? 'Hide new password' : 'Show new password'}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[#AAAAAA] hover:text-[#555555]">
               {showNew ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
@@ -159,12 +167,15 @@ function ChangePasswordSection() {
 
         {/* Confirm Password */}
         <div>
-          <label className="block text-xs font-bold text-[#151515] mb-1.5 uppercase tracking-wider">
+          <label htmlFor="confirm-password" className="block text-xs font-bold text-[#151515] mb-1.5 uppercase tracking-wider">
             Confirm New Password
           </label>
           <div className="relative">
             <input
+              id="confirm-password"
+              name="confirm-password"
               type={showConfirm ? 'text' : 'password'}
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter new password"
@@ -178,6 +189,7 @@ function ChangePasswordSection() {
               }`}
             />
             <button type="button" onClick={() => setShowConfirm(!showConfirm)}
+              aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[#AAAAAA] hover:text-[#555555]">
               {showConfirm ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>

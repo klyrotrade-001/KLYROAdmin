@@ -5,8 +5,9 @@ import Admin from '@/models/Admin';
 export async function POST(req: NextRequest) {
   try {
     const { username, currentPassword, newPassword } = await req.json();
+    const cleanUsername = typeof username === 'string' ? username.trim() : '';
 
-    if (!username || !currentPassword || !newPassword)
+    if (!cleanUsername || !currentPassword || !newPassword)
       return NextResponse.json({ success: false, error: 'All fields required' }, { status: 400 });
 
     if (newPassword.length < 6)
@@ -15,8 +16,8 @@ export async function POST(req: NextRequest) {
     await connectDB();
 
     // Find existing admin record
-    const admin = await Admin.findOne({ username }).lean() as { password: string } | null;
-    const storedPassword = admin ? admin.password : 'admin123';
+    const admin = await Admin.findOne({ username: cleanUsername }).lean() as { password: string } | null;
+    const storedPassword = admin ? admin.password : (process.env.ADMIN_PASSWORD || 'admin123');
 
     // Verify current password
     if (currentPassword !== storedPassword)
@@ -27,8 +28,8 @@ export async function POST(req: NextRequest) {
 
     // Upsert — create or update admin record in MongoDB
     await Admin.findOneAndUpdate(
-      { username },
-      { username, password: newPassword },
+      { username: cleanUsername },
+      { username: cleanUsername, password: newPassword },
       { upsert: true, new: true }
     );
 

@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "https://klyroback.onrender.com";
+const BACKEND_URL = (
+  process.env.NEXT_PUBLIC_BACKEND_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://klyroback.onrender.com"
+).replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   images: {

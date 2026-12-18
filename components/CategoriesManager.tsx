@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Image from 'next/image';
+import ProductImage from '@/components/ProductImage';
 import {
   Search, Plus, Trash2, X, Upload, AlertTriangle, Edit2, Save, Folder,
 } from 'lucide-react';
-import { BACKEND_URL, fileToBase64 } from '@/src/lib/api';
+import { BACKEND_URL, fileToBase64, safeFetch } from '@/src/lib/api';
 
 interface Category {
   id: string;
@@ -80,29 +80,6 @@ export default function CategoriesManager({
     }
   };
 
-  // Compress + convert image to Base64
-  const fileToBase64 = (file: File): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const img = document.createElement('img') as HTMLImageElement;
-      const objectUrl = URL.createObjectURL(file);
-      img.onload = () => {
-        const MAX = 800;
-        let { width, height } = img;
-        if (width > MAX || height > MAX) {
-          if (width > height) { height = Math.round((height * MAX) / width); width = MAX; }
-          else { width = Math.round((width * MAX) / height); height = MAX; }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width; canvas.height = height;
-        const ctx = canvas.getContext('2d')!;
-        ctx.drawImage(img, 0, 0, width, height);
-        URL.revokeObjectURL(objectUrl);
-        resolve(canvas.toDataURL('image/jpeg', 0.8));
-      };
-      img.onerror = reject;
-      img.src = objectUrl;
-    });
-
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
@@ -115,13 +92,13 @@ export default function CategoriesManager({
     setSaving(true);
     try {
       // Convert image to Base64 if provided
-      let imageUrl = '/categories/default.jpg';
+      let imageUrl = '';
       if (form.imageFile) {
         imageUrl = await fileToBase64(form.imageFile);
       }
 
       // Create category
-      const res = await fetch(`${BACKEND_URL}/api/categories`, {
+      const { ok, data } = await safeFetch(`${BACKEND_URL}/api/categories`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -131,13 +108,12 @@ export default function CategoriesManager({
         }),
       });
 
-      const data = await res.json();
-      if (res.ok && data.success) {
+      if (ok && data?.success) {
         updateList([...categoryList, data.category]);
         setForm({ ...EMPTY_FORM });
         setShowAddModal(false);
       } else {
-        setFormError(data.error || 'Failed to add category.');
+        setFormError(data?.error || 'Failed to add category. Is the backend running?');
       }
     } catch {
       setFormError('Network error. Is the backend running?');
@@ -185,7 +161,7 @@ export default function CategoriesManager({
       }
 
       // Update category
-      const res = await fetch(`${BACKEND_URL}/api/categories/${editTarget.id}`, {
+      const { ok, data } = await safeFetch(`${BACKEND_URL}/api/categories/${editTarget.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -195,14 +171,13 @@ export default function CategoriesManager({
         }),
       });
 
-      const data = await res.json();
-      if (res.ok && data.success) {
+      if (ok && data?.success) {
         updateList(
           categoryList.map((c) => (c.id === editTarget.id ? data.category : c))
         );
         setEditTarget(null);
       } else {
-        setFormError(data.error || 'Failed to update category.');
+        setFormError(data?.error || 'Failed to update category. Is the backend running?');
       }
     } catch {
       setFormError('Network error. Is the backend running?');
@@ -216,18 +191,15 @@ export default function CategoriesManager({
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const res = await fetch(`${BACKEND_URL}/api/categories/${deleteTarget.id}`, {
+      const { ok, data } = await safeFetch(`${BACKEND_URL}/api/categories/${deleteTarget.id}`, {
         method: 'DELETE',
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      if (ok && data?.success) {
         updateList(categoryList.filter((c) => c.id !== deleteTarget.id));
         setDeleteTarget(null);
       } else {
-        alert(data.error || 'Failed to delete category.');
+        alert(data?.error || 'Failed to delete category. Is the backend running?');
       }
-    } catch {
-      alert('Network error. Is the backend running?');
     } finally {
       setDeleting(false);
     }
@@ -278,12 +250,11 @@ export default function CategoriesManager({
             >
               {/* Category Image */}
               <div className="relative h-32 w-full bg-[#F7F8F6]">
-                <Image
+                <ProductImage
                   src={category.image}
                   alt={category.name}
                   fill
                   className="object-cover"
-                  unoptimized
                 />
               </div>
 
@@ -414,12 +385,11 @@ export default function CategoriesManager({
                   {form.imageFile && (
                     <div className="flex items-center gap-3 p-3 rounded-xl bg-[#ecfdf5] border border-[#a7f3d0]">
                       <div className="relative h-14 w-14 rounded-lg overflow-hidden border border-[#E8ECE6] shrink-0">
-                        <Image
+                        <ProductImage
                           src={form.image}
                           alt="preview"
                           fill
                           className="object-cover"
-                          unoptimized
                         />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -530,12 +500,11 @@ export default function CategoriesManager({
                   {/* Current image preview */}
                   {editForm.image && !editForm.imageFile && (
                     <div className="relative h-24 w-full rounded-xl overflow-hidden border border-[#E8ECE6]">
-                      <Image
+                      <ProductImage
                         src={editForm.image}
                         alt="current"
                         fill
                         className="object-cover"
-                        unoptimized
                       />
                     </div>
                   )}
@@ -565,12 +534,11 @@ export default function CategoriesManager({
                   {editForm.imageFile && (
                     <div className="flex items-center gap-3 p-3 rounded-xl bg-[#ecfdf5] border border-[#a7f3d0]">
                       <div className="relative h-14 w-14 rounded-lg overflow-hidden border border-[#E8ECE6] shrink-0">
-                        <Image
+                        <ProductImage
                           src={editForm.image}
                           alt="new preview"
                           fill
                           className="object-cover"
-                          unoptimized
                         />
                       </div>
                       <div className="flex-1 min-w-0">

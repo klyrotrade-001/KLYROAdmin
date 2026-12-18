@@ -25,16 +25,17 @@ export default function AdminLoginPage() {
     setLoading(true);
 
     try {
+      const cleanUsername = username.trim();
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username: cleanUsername, password }),
       });
       const data = await res.json();
 
       if (data.success) {
         localStorage.setItem('adminAuth', 'true');
-        localStorage.setItem('adminUser', username);
+        localStorage.setItem('adminUser', data.username || cleanUsername);
         router.replace('/');
       } else {
         setError(data.error || 'Invalid username or password.');
@@ -64,7 +65,8 @@ export default function AdminLoginPage() {
               <div className="relative">
                 <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
-                  id="username" type="text" value={username}
+                  id="username" name="username" type="text" value={username}
+                  autoComplete="username"
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter username" required
                   className="w-full rounded-xl border border-gray-200 bg-gray-50 pl-10 pr-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-[#005E23] focus:bg-white focus:outline-none transition-all"
@@ -77,12 +79,14 @@ export default function AdminLoginPage() {
               <div className="relative">
                 <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
-                  id="password" type={showPassword ? 'text' : 'password'} value={password}
+                  id="password" name="password" type={showPassword ? 'text' : 'password'} value={password}
+                  autoComplete="current-password"
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password" required
                   className="w-full rounded-xl border border-gray-200 bg-gray-50 pl-10 pr-10 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-[#005E23] focus:bg-white focus:outline-none transition-all"
                 />
                 <button type="button" onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                   {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>

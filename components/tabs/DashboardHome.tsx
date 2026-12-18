@@ -3,7 +3,7 @@
 import { Order, OrderStatus } from '@/src/lib/db';
 import { Product } from '@/src/types';
 import { ArrowUpRight, MoreHorizontal, ChevronRight, TrendingUp } from 'lucide-react';
-import Image from 'next/image';
+import ProductImage from '@/components/ProductImage';
 import OrdersTable from '../OrdersTable';
 
 interface Props {
@@ -292,7 +292,7 @@ export default function DashboardHome({ orders, products, inquiriesCount, subscr
             {topProducts.map((p) => (
               <div key={p.id} className="flex items-center gap-3">
                 <div className="relative h-10 w-10 shrink-0 rounded-xl overflow-hidden border border-[#EBEBEB] bg-[#F7F8F6]">
-                  <Image src={p.images[0]} alt={p.name} fill className="object-cover" />
+                  <ProductImage src={p.images?.[0]} alt={p.name} fill className="object-cover" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-[#151515] truncate">{p.name}</p>

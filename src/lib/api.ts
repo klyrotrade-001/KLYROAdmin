@@ -7,7 +7,7 @@ export const BACKEND_URL = (
   process.env.NEXT_PUBLIC_BACKEND_URL || 'https://klyroback.onrender.com'
 ).replace(/\/+$/, '');
 
-/** Safe fetch — never throws, retries once on 503 (Render cold start) */
+/** Safe fetch — never throws, retries on 503/network failure (Render cold start) */
 export async function safeFetch(url: string, options?: RequestInit) {
   const attempt = async () => {
     try {
@@ -25,9 +25,10 @@ export async function safeFetch(url: string, options?: RequestInit) {
 
   let result = await attempt();
 
-  // Render cold start: retry once after 8 seconds on 503
-  if (result.status === 503 || result.status === 0) {
-    await new Promise((r) => setTimeout(r, 8000));
+  // Render free tier cold starts can take 20-40s — retry twice with backoff
+  for (const delayMs of [6000, 10000]) {
+    if (result.status !== 503 && result.status !== 0) break;
+    await new Promise((r) => setTimeout(r, delayMs));
     result = await attempt();
   }
 
